@@ -84,13 +84,7 @@ sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;36.0.0
 需要打包 Throwback32 时，通过 `--tb32 /path/to/armbat.apk`（或别名 `--armbat`）显式传入 Throwback32 APK（支持上游发布包或自行编译包）：
 
 - **上游发布包**：从 [Throwback32 v0.1.8](https://github.com/Khang5687/throwback32/releases/tag/v0.1.8) 下载 `armbat-0.1.8-9.apk`。
-- **上游源码仓库（如需审计或自行编译）**：
-
-```sh
-git clone --recursive https://github.com/Khang5687/throwback32.git
-cd throwback32
-git checkout v0.1.8
-```
+- **上游源码仓库**：[Khang5687/throwback32](https://github.com/Khang5687/throwback32)
 
 ### 4. 运行现场修补
 
@@ -158,4 +152,4 @@ uv run patcher/patch.py --mc MC.apk --toolbox Toolbox.apk
 
 ## 许可证
 
-本仓库代码基于 **GPL-3.0** 许可证开源，详见 [`LICENSE`](LICENSE)。上游 Throwback32 的相关许可与声明保留在 `patcher/notices/throwback32/` 中。
+本仓库代码基于 **GPL-3.0** 许可证开源，详见 [`LICENSE`](LICENSE)。上游 [Throwback32](https://github.com/Khang5687/throwback32) 的相关许可与声明保留在 [patcher/notices/throwback32/](patcher/notices/throwback32/) 中。

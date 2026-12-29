@@ -83,13 +83,7 @@ Alternatively, install `android-platform` from the AUR and point `ANDROID_HOME` 
 Pass a Throwback32 APK explicitly via `--tb32 /path/to/armbat.apk` (alias `--armbat`). Both the upstream release and self-built APKs are supported:
 
 - **Upstream release**: download `armbat-0.1.8-9.apk` from [Throwback32 v0.1.8](https://github.com/Khang5687/throwback32/releases/tag/v0.1.8).
-- **Build from source (optional)**:
-
-```sh
-git clone --recursive https://github.com/Khang5687/throwback32.git
-cd throwback32
-git checkout v0.1.8
-```
+- **Source repository**: [Khang5687/throwback32](https://github.com/Khang5687/throwback32)
 
 ### 4. Run the Patcher
 
@@ -157,4 +151,4 @@ For **native ARM32 (`armeabi-v7a`)** phones running **Android 5.0+**: a single A
 
 ## License
 
-Licensed under **GPL-3.0** (see [`LICENSE`](LICENSE)). Upstream Throwback32 license notices are preserved under `patcher/notices/throwback32/`.
+Licensed under **GPL-3.0** (see [`LICENSE`](LICENSE)). Upstream [Throwback32](https://github.com/Khang5687/throwback32) license notices are preserved in [patcher/notices/throwback32/](patcher/notices/throwback32/).
