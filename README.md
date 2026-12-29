@@ -2,13 +2,18 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-Modern Android compatibility patches for **Minecraft PE 1.1.4.51** (and **Toolbox 4.3**), licensed under the **GNU General Public License v3.0 (GPL-3.0)** (see [`LICENSE`](LICENSE)).
+Modern Android compatibility patches for **Minecraft PE 1.1.4.51** (and **Toolbox 4.3**), licensed under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** (see [`LICENSE`](LICENSE)).
 
 This repository provides two independent solutions:
 1. **On-site APK patcher**: merges and patches your own APKs locally with freely composable options (`--toolbox`, `--desktop`, `--tb32`).
 2. **Dual-API Xposed module (`com.mc114.fix`, Legacy Xposed API 82 + LSPosed API 102)**: a single APK supporting both older Android 5.0+ devices (classic Xposed / EdXposed / TaiChi) and the latest LSPosed without repacking the game. Automated builds are published directly to **GitHub Releases** via GitHub Actions.
 
-> **Disclaimer**: This repository **does not include, host, or provide download links** for Minecraft PE or Toolbox. Please obtain the matching APKs yourself.
+## Compliance & Legal Disclaimer
+
+- **Unofficial Product / Trademark Notice**: `NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.` Minecraft is a trademark of Mojang AB / Microsoft Corporation; Android is a trademark of Google LLC; Toolbox for Minecraft: PE is a trademark of its respective owner.
+- **Compatibility-Only Scope (No Piracy / No DRM or License Bypass)**: This project only provides modern OS/hardware compatibility, desktop keyboard/mouse input, IME/CJK caret, and haptics fixes. It does **not** contain, enable, or assist with license verification, DRM, or signature-check bypass, paid feature cracking, or distribution of proprietary assets.
+- **Legally Owned Backups Only**: This repository **does not include, host, or provide download links** for Minecraft PE or Toolbox. Use only **your own legally owned / legitimately purchased personal backups**.
+- **Personal Use Only — Do Not Redistribute Patched APKs**: Locally patched APKs produced by `patcher/` combine proprietary third-party binaries with `GPL-3.0-or-later` code and are strictly for private personal use (permitted under GPL-3.0 Section 2 when not conveyed). Redistributing patched APKs violates both the original software's EULA/copyright and GPL-3.0.
 
 ## Tested Environments
 
@@ -37,7 +42,7 @@ This repository provides two independent solutions:
 ### 4. Dual-API Xposed Module (`com.mc114.fix`)
 - **Legacy & modern in one APK**: `minSdk 21`, with two strictly isolated entry classes—**API 102** (`ModernXposedEntry`) on modern LSPosed, and **Legacy API 82** (`LegacyXposedEntry`) on older phones / classic Xposed / EdXposed / TaiChi. Compiled with `-Xlint:deprecation -Werror` (zero deprecated API usage).
 - **Self-contained native hook**: locates `libminecraftpe.so` / `libtbmenu.so` cross-namespace via `dl_iterate_phdr` and patches GOT/vtable slots directly (works inside standalone Toolbox's dynamic loader with zero `dlopen` namespace dependency). Does not hook `dispatchTouchEvent`, keeping touch overhead at zero.
-- **Dynamic scope & multi-layer target verification**: `staticScope=false` for compatibility with renamed/cloned packages. Verifies `com.mojang.minecraftpe.MainActivity`, `NativeActivity` inheritance, MCPE JNI method signatures, and the `libminecraftpe.so` 1.1.4.51 symbol offset before hooking—safely no-ops / `detach()`es without loading `.so` on unrelated apps.
+- **Dynamic scope & target app verification**: `staticScope=false` for compatibility with renamed/side-by-side packages. Verifies the scoped app is actually Minecraft (`com.mojang.minecraftpe.MainActivity`, `NativeActivity` inheritance, and MCPE JNI method signatures) before loading `.so` or installing hooks—accidentally checking an unrelated app (such as a chat app) safely no-ops / `detach()`es. Native hooks resolve `libminecraftpe.so` symbols and relocations dynamically via `dl_iterate_phdr` without strict 1.1.4.51 offset rejection.
 
 ---
 
@@ -45,7 +50,7 @@ This repository provides two independent solutions:
 
 ### 1. Prepare Source APKs
 
-Obtain these two exact versions yourself (the patcher checks native library integrity and aborts on mismatch):
+Supply your own **legally owned / legitimately purchased personal backups** (tested on MCPE 1.1.4.51; MCPE uses dynamic ELF symbol resolution without strict hash rejection so other 1.1.x subversions can be attempted, while Toolbox 4.3 binary adapters remain version-specific):
 
 | File | App & Version | `versionCode` | Notes |
 | --- | --- | --- | --- |
@@ -137,7 +142,7 @@ For **native ARM32 (`armeabi-v7a`)** phones running **Android 5.0+**: a single A
 1. Download the unsigned `MCPE-1.1.4.51-Desktop-Xposed-unsigned.apk` (and `SHA256SUMS.txt`) from **GitHub Releases**, **sign it yourself**, and install it.
 2. Enable **`com.mc114.fix`** in your Xposed / LSPosed manager and select your target package (uses **dynamic scope**, `staticScope=false`):
    - Default recommended scope: `com.mojang.minecraftpe`, `com.mojang.minecraftpe114`, `io.mrarm.mctoolbox`, `local.mcpe114.toolbox` (when launching MC via standalone Toolbox, MC runs inside `io.mrarm.mctoolbox`, so check Toolbox).
-   - **Self-renamed packages**: we do not enumerate custom package names—**simply check your renamed MC or Toolbox package manually in scope even if LSPosed does not mark it as a recommended app**. Both are detected and verified by internal class names and `libminecraftpe.so` signatures.
+   - **Side-by-side / renamed packages**: we do not enumerate custom package names—**simply check your renamed MC or Toolbox package manually in scope even if LSPosed does not mark it as a recommended app** (useful for side-by-side coexistence with newer Minecraft versions). Both are detected and verified by internal class names and `libminecraftpe.so` signatures.
 3. Force-stop and relaunch the game. When Toolbox's `libtbmenu.so` is loaded, the `B` hotkey is enabled automatically.
 
 ### GitHub Actions Release Workflow
@@ -151,4 +156,4 @@ For **native ARM32 (`armeabi-v7a`)** phones running **Android 5.0+**: a single A
 
 ## License
 
-Licensed under **GPL-3.0** (see [`LICENSE`](LICENSE)). Upstream [Throwback32](https://github.com/Khang5687/throwback32) license notices are preserved in [patcher/notices/throwback32/](patcher/notices/throwback32/).
+Licensed under **GPL-3.0-or-later** (see [`LICENSE`](LICENSE)). Third-party component licenses and trademark notices are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), and verbatim upstream [Throwback32](https://github.com/Khang5687/throwback32) notices are preserved in [`patcher/notices/throwback32/`](patcher/notices/throwback32/).

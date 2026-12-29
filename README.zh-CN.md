@@ -2,13 +2,18 @@
 
 [English](README.md) | **简体中文**
 
-为 **Minecraft PE 1.1.4.51**（及 **Toolbox 4.3**）提供现代 Android 适配补丁，基于 **GNU General Public License v3.0 (GPL-3.0)** 开源（见 [`LICENSE`](LICENSE)）。
+为 **Minecraft PE 1.1.4.51**（及 **Toolbox 4.3**）提供现代 Android 适配补丁，基于 **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** 开源（见 [`LICENSE`](LICENSE)）。
 
 本项目提供两套独立方案：
 1. **现场修补脚本**：在本地把你自备的原始 APK 合并并打补丁，支持通过可叠加开关自由组合 **整合 Toolbox**、**修补键鼠**、**整合 Throwback32（64-bit-only 手机支持）**。
 2. **Xposed 模块（双 API：Legacy Xposed API 82 + LSPosed API 102，包名 `com.mc114.fix`）**：单 APK 同时支持老手机（Android 5.0+ 经典 Xposed / EdXposed / 太极）与最新 LSPosed，无需重打包 APK；构建结果通过 GitHub Actions 直接发布到 **GitHub Releases**。
 
-> **免责声明**：本仓库**不包含、不提供、也不附带任何 Minecraft PE 或 Toolbox 的下载链接与分发渠道**。请用户自行上网寻找对应版本的原始 APK。
+## 合规与免责声明
+
+- **非官方声明 / 商标说明**：`NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.`（非 Minecraft 官方产品，未获 Mojang 或 Microsoft 批准或关联。）Minecraft 是 Mojang AB / Microsoft Corporation 的商标，Android 是 Google LLC 的商标，Toolbox for Minecraft: PE 是其各自所有者的商标。
+- **仅限兼容性修复（无盗版 / 无 DRM 或校验绕过）**：本项目仅提供现代操作系统/硬件兼容性、桌面键鼠输入、输入法与中文光标以及震动适配修复；**不包含、不启用、也不协助**任何许可证校验、DRM 或签名校验绕过、付费内容破解或专有资源分发。
+- **仅限本人合法拥有并自行备份的正版 APK**：本仓库**不包含、不提供、也不附带任何 Minecraft PE 或 Toolbox 的下载链接与分发渠道**。请使用您本人合法拥有并自行备份的正版原始 APK。
+- **仅限个人自用，严禁二次分发修补后的 APK**：`patcher/` 在本地生成的修补 APK 将第三方专有二进制文件与 `GPL-3.0-or-later` 代码组合在一起，仅限私人自用（依据 GPL-3.0 第 2 条，不向外传播时允许）。二次分发修补后的 APK 会同时违反原软件的最终用户许可协议/著作权以及 GPL-3.0。
 
 ## 已测试环境
 
@@ -37,7 +42,7 @@
 ### 4. 双 API Xposed 模块（`com.mc114.fix`）
 - **新老框架通吃**：`minSdk 21`，单 APK 内置两个严格隔离的入口类——在最新 LSPosed 上自动走 **API 102**（`ModernXposedEntry`），在老手机 / 经典 Xposed / EdXposed / 太极上自动走 **Legacy API 82**（`LegacyXposedEntry`）；编译强制 `-Xlint:deprecation -Werror`，零已弃用 API。
 - **自包含 Native Hook**：使用跨命名空间的 `dl_iterate_phdr` 定位 `libminecraftpe.so` / `libtbmenu.so` 并直接打 GOT/vtable 补丁，兼容独立 Toolbox 动态加载且零 `dlopen` 命名空间依赖；不 Hook `dispatchTouchEvent`，触屏事件零 Java 开销直达原生引擎。
-- **动态作用域与多层校验**：`staticScope=false`，兼容改包名多开共存；加载前校验 `com.mojang.minecraftpe.MainActivity` 类名、`NativeActivity` 继承、MCPE JNI 方法签名及 `libminecraftpe.so` 1.1.4.51 符号偏移，误勾非 MC 应用时直接退出/`detach()` 且不加载 `.so`。
+- **动态作用域与目标应用校验**：`staticScope=false`，兼容改包名与新版共存；仅校验作用域内应用是否为 Minecraft（`com.mojang.minecraftpe.MainActivity` 类名、`NativeActivity` 继承及 MCPE JNI 方法签名），误勾无关应用（如聊天软件）时直接退出/`detach()` 且不加载 `.so`。Native Hook 通过 `dl_iterate_phdr` 动态解析 `libminecraftpe.so` 符号与重定位表，不强校验 1.1.4.51 硬编码偏移。
 
 ---
 
@@ -45,7 +50,7 @@
 
 ### 1. 准备原始 APK
 
-请自行获取以下两个精确版本的 APK（脚本会校验关键原生库完整性，版本不匹配会直接报错退出）：
+请使用您本人合法拥有并自行备份的正版原始 APK（已在 MCPE 1.1.4.51 上测试；MCPE 侧采用动态 ELF 符号解析，不做严格哈希拒退，可尝试其他 1.1.x 子版本；Toolbox 4.3 适配仍针对 4.3 构建）：
 
 | 文件名 | 应用与版本 | `versionCode` | 说明 |
 | --- | --- | --- | --- |
@@ -138,7 +143,7 @@ uv run patcher/patch.py --mc MC.apk --toolbox Toolbox.apk
 1. 前往本仓库 **GitHub Releases** 下载未签名的 `MCPE-1.1.4.51-Desktop-Xposed-unsigned.apk`（及 `SHA256SUMS.txt`），**自行签名后安装**。
 2. 在 Xposed / LSPosed 管理器中启用模块 **`com.mc114.fix`**，并勾选目标作用域（模块使用**动态作用域** `staticScope=false`）：
    - 默认推荐作用域：`com.mojang.minecraftpe`、`com.mojang.minecraftpe114`、`io.mrarm.mctoolbox`、`local.mcpe114.toolbox`（从独立 Toolbox 启动游戏时，MC 运行在 `io.mrarm.mctoolbox` 进程内，需勾选 Toolbox）。
-   - **自行改包名多开共存**：无需我们预先枚举包名，**即使 LSPosed 没有把它显示在“推荐应用”里，直接在管理器作用域中手动勾上你的新包名即可**（原版改包名 MC 与改包名 Toolbox 均按内部类名与 `libminecraftpe.so` 特征识别并校验）。
+   - **改包名以与新版共存**：无需我们预先枚举包名，**即使 LSPosed 没有把它显示在“推荐应用”里，直接在管理器作用域中手动勾上你的新包名即可**（原版改包名 MC 与改包名 Toolbox 均按内部类名与 `libminecraftpe.so` 特征识别并校验）。
 3. 强制停止并重新启动游戏即可生效（若加载了 Toolbox 的 `libtbmenu.so`，会自动启用 `B` 键打开菜单）。
 
 ### GitHub Actions 自动发布
@@ -152,4 +157,4 @@ uv run patcher/patch.py --mc MC.apk --toolbox Toolbox.apk
 
 ## 许可证
 
-本仓库代码基于 **GPL-3.0** 许可证开源，详见 [`LICENSE`](LICENSE)。上游 [Throwback32](https://github.com/Khang5687/throwback32) 的相关许可与声明保留在 [patcher/notices/throwback32/](patcher/notices/throwback32/) 中。
+本仓库代码基于 **GPL-3.0-or-later** 许可证开源，详见 [`LICENSE`](LICENSE)。第三方组件许可与商标声明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)，上游 [Throwback32](https://github.com/Khang5687/throwback32) 的原始许可与声明保留在 [`patcher/notices/throwback32/`](patcher/notices/throwback32/) 中。

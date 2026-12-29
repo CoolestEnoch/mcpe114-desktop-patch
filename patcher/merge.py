@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Build MCPE 1.1.4.51 + Toolbox 4.3 using the supplied APKs."""
 import argparse
 import hashlib
@@ -742,17 +743,10 @@ def assemble_game(enable_desktop=True):
         if mod.name in ('tbxray', 'tbminimap', 'tbtreecapitator', 'tbarmorhud', 'tbdamageindicators'):
             replace(mod / 'package.yaml', 'code:\n', "dependencies: ['gnustl:4.9']\ncode:\n")
     fix_save_paths()
-    # Reproduce Toolbox 4.3 libpat's SONAME result once, before the Android or
-    # Throwback32 linker maps the game. Offsets are specific to this exact ELF.
-    elf = lib / 'libminecraftpe.so'
-    data = bytearray(elf.read_bytes())
-    if hashlib.sha256(data).hexdigest() != '6ba85cce400720aa167ce2bb96073dac5223eebabc3589b1b5f46ddf66d46389':
-        raise ValueError('Unexpected game build')
-    data[2689590:2689608] = b'libminecraftpe.so\0'
-    struct.pack_into('<II', data, 37731940, 14, 0x19898e)
-    if hashlib.sha256(data).hexdigest() != '065b0df1860494b206a5692e1f435d42032b46239ffe2de5ef3c0b4dc9ccb4e1':
-        raise ValueError('Mismatch with Toolbox SONAME output')
-    elf.write_bytes(data)
+    # Ensure DT_SONAME is set to libminecraftpe.so before the Android or
+    # Throwback32 linker maps the game (uses verified fast path for 1.1.4.51
+    # and dynamic ELF32 patching for other subversions).
+    patch_soname(lib / 'libminecraftpe.so')
 
 
 def fix_save_paths():
@@ -850,13 +844,65 @@ def armv7_target(merge_toolbox=True):
 
 def patch_soname(elf):
     data = bytearray(elf.read_bytes())
-    if hashlib.sha256(data).hexdigest() != '6ba85cce400720aa167ce2bb96073dac5223eebabc3589b1b5f46ddf66d46389':
-        raise ValueError('Unexpected game build')
-    data[2689590:2689608] = b'libminecraftpe.so\0'
-    struct.pack_into('<II', data, 37731940, 14, 0x19898e)
-    if hashlib.sha256(data).hexdigest() != '065b0df1860494b206a5692e1f435d42032b46239ffe2de5ef3c0b4dc9ccb4e1':
-        raise ValueError('Mismatch with Toolbox SONAME output')
-    elf.write_bytes(data)
+    # Fast path: verified MCPE 1.1.4.51 ARMv7 build.
+    if hashlib.sha256(data).hexdigest() == '6ba85cce400720aa167ce2bb96073dac5223eebabc3589b1b5f46ddf66d46389':
+        data[2689590:2689608] = b'libminecraftpe.so\0'
+        struct.pack_into('<II', data, 37731940, 14, 0x19898e)
+        if hashlib.sha256(data).hexdigest() != '065b0df1860494b206a5692e1f435d42032b46239ffe2de5ef3c0b4dc9ccb4e1':
+            raise ValueError('Mismatch with Toolbox SONAME output')
+        elf.write_bytes(data)
+        return
+
+    # Generic ELF32 path for other MCPE 1.1.x subversions.
+    soname = b'libminecraftpe.so'
+    soname_z = soname + b'\0'
+    if len(data) >= 52 and data[:4] == b'\x7fELF' and data[4] == 1 and data[5] == 1:
+        e_shoff = struct.unpack_from('<I', data, 32)[0]
+        e_shentsize, e_shnum = struct.unpack_from('<HH', data, 46)
+        dyn_sec = None
+        sections = []
+        for i in range(e_shnum):
+            off = e_shoff + i * e_shentsize
+            if off + 40 > len(data):
+                break
+            sh_name, sh_type, sh_flags, sh_addr, sh_offset, sh_size, sh_link = struct.unpack_from('<7I', data, off)
+            sections.append((sh_type, sh_offset, sh_size, sh_link))
+            if sh_type == 6:  # SHT_DYNAMIC
+                dyn_sec = (sh_offset, sh_size, sh_link)
+        if dyn_sec is not None:
+            dyn_off, dyn_sz, dyn_link = dyn_sec
+            if 0 <= dyn_link < len(sections):
+                _, str_off, str_sz, _ = sections[dyn_link]
+                strtab = bytes(data[str_off:str_off + str_sz])
+                null_slots = []
+                for p in range(dyn_off, dyn_off + dyn_sz - 7, 8):
+                    tag, val = struct.unpack_from('<iI', data, p)
+                    if tag == 14:  # DT_SONAME
+                        end = strtab.find(b'\0', val)
+                        cur = strtab[val:end] if end != -1 else strtab[val:]
+                        if cur == soname:
+                            return
+                    elif tag == 0:  # DT_NULL
+                        null_slots.append(p)
+                soname_off = strtab.find(soname_z)
+                if soname_off == -1:
+                    pad_start = len(strtab.rstrip(b'\0')) + 1
+                    if pad_start + len(soname_z) <= len(strtab):
+                        data[str_off + pad_start:str_off + pad_start + len(soname_z)] = soname_z
+                        soname_off = pad_start
+                if soname_off != -1 and len(null_slots) >= 2:
+                    struct.pack_into('<iI', data, null_slots[0], 14, soname_off)
+                    elf.write_bytes(data)
+                    print(f'Warning: patched DT_SONAME dynamically for untested {elf.name} build.')
+                    return
+
+    patchelf = shutil.which('patchelf')
+    if patchelf:
+        run(patchelf, '--set-soname', 'libminecraftpe.so', elf)
+        print(f'Warning: set DT_SONAME via patchelf for untested {elf.name} build.')
+        return
+
+    print(f'Warning: could not update DT_SONAME on untested {elf.name}; continuing anyway.')
 
 
 def _build_stub(stubs_dir, soname, body):
@@ -888,22 +934,22 @@ def standalone_desktop_controls(vanilla_dir):
     ]) + '\n')
     _build_stub(stubs, 'liblog.so', 'void __android_log_print(void) {}\n')
     _build_stub(stubs, 'libdl.so', 'void dladdr(void) {}\n')
-    _build_stub(stubs, 'libc.so', 'unsigned long __stack_chk_guard = 0;\nvoid __stack_chk_fail(void) {}\nvoid mprotect(void) {}\n')
+    _build_stub(stubs, 'libc.so', 'unsigned long __stack_chk_guard = 0;\nvoid __stack_chk_fail(void) {}\nvoid mprotect(void) {}\nvoid dl_iterate_phdr(void) {}\n')
 
     run('clang', '--target=armv7a-linux-androideabi17', '-march=armv7-a', '-mthumb',
         '-mfpu=vfpv3-d16', '-mfloat-abi=softfp', '-ffreestanding', '-fPIC', '-O2',
         '-DSTANDALONE_MC', '-Wall', '-Wextra', '-Werror', '-shared', '-nostdlib', '-fuse-ld=lld',
         '-I', headers, '-I', jni, '-I', jni / 'linux', PATCH / 'desktop.c',
         '-Wl,-soname,libdesktop.so,--hash-style=both,-z,now,-z,relro',
-        '-L', lib_dir, '-L', stubs,
-        '-lminecraftpe', '-landroid', '-llog', '-ldl', '-lc',
+        '-L', stubs,
+        '-landroid', '-llog', '-ldl', '-lc',
         '-o', lib_dir / 'libdesktop.so')
 
 
 def build_vanilla(enable_desktop=True):
     if not MC.is_file():
         raise FileNotFoundError(
-            f'Missing MCPE 1.1.4.51 APK at {MC}. Place your own MC.apk in {ROOT} or set MC_APK=/path/to/MC.apk.')
+            f'Missing MCPE 1.1.4.51 APK at {MC}. Place your own legally owned MC.apk in {ROOT} or set MC_APK=/path/to/MC.apk.')
     BUILD.mkdir(exist_ok=True)
     vanilla = BUILD / 'vanilla'
     run('apktool', 'd', '-f', MC, '-o', vanilla)
@@ -933,7 +979,6 @@ def build_vanilla(enable_desktop=True):
     shutil.copyfile(PATCH / 'Haptics.smali', game / 'Haptics.smali')
 
     if enable_desktop:
-        patch_soname(vanilla / 'lib' / ABI / 'libminecraftpe.so')
         standalone_desktop_controls(vanilla)
 
         on_create_anchor = '    invoke-super {p0, p1}, Landroid/app/NativeActivity;->onCreate(Landroid/os/Bundle;)V'
@@ -941,6 +986,8 @@ def build_vanilla(enable_desktop=True):
             raise ValueError('Unexpected vanilla MainActivity.onCreate anchor')
         s = s.replace(
             on_create_anchor,
+            '    const-string v0, "minecraftpe"\n'
+            '    invoke-static {v0}, Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V\n'
             '    const-string v0, "desktop"\n'
             '    invoke-static {v0}, Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V\n'
             + on_create_anchor,
@@ -1017,7 +1064,7 @@ def build_armv7(merge_toolbox=True, enable_desktop=True):
         return
     if not MC.is_file():
         raise FileNotFoundError(
-            f'Missing MCPE 1.1.4.51 APK at {MC}. Place your own MC.apk in {ROOT} or set MC_APK=/path/to/MC.apk.')
+            f'Missing MCPE 1.1.4.51 APK at {MC}. Place your own legally owned MC.apk in {ROOT} or set MC_APK=/path/to/MC.apk.')
     if not TB.is_file():
         raise FileNotFoundError(
             f'Missing Toolbox 4.3 APK at {TB}. Place your own Toolbox.apk in {ROOT} or set TOOLBOX_APK=/path/to/Toolbox.apk.')

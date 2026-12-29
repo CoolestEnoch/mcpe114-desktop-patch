@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Composable on-site patcher for MCPE 1.1.4.51 (and optional Toolbox 4.3).
 
 Arguments can be freely combined:
@@ -17,7 +18,8 @@ import sys
 
 def main():
     parser = argparse.ArgumentParser(
-        description='Composable on-site patcher for MCPE 1.1.4.51 (GPL-3.0)',
+        description='Composable on-site patcher for MCPE 1.1.4.51 (GPL-3.0-or-later)',
+        epilog='Personal use only: supply your own legally owned APK backups. Do not redistribute patched APKs.',
     )
     parser.add_argument('--mc', type=Path, required=True,
                         help='Path to MCPE 1.1.4.51 APK')
@@ -56,6 +58,7 @@ def main():
     merge.build_armv7(merge_toolbox=merge_toolbox, enable_desktop=enable_desktop)
     if enable_throwback32:
         embedded.build_dual(enable_desktop=enable_desktop, merge_toolbox=merge_toolbox)
+    print('Notice: Output unsigned APK(s) are strictly for private personal use; do not redistribute.')
 
 
 if __name__ == '__main__':

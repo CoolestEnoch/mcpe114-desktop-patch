@@ -75,5 +75,5 @@ jobs:
           else
             gh release create "$TAG" "$APK" "$SUMS" \
               --title "$TAG" \
-              --notes "Automated unsigned build of MCPE 1.1.4.51 Desktop & IME Fix (Dual-API: Legacy Xposed API 82 + LSPosed API 102, com.mc114.fix). Please sign the APK with your own key before installing."
+              --notes "Automated unsigned build of Desktop & IME Fix for MCPE 1.1.4.51 (Dual-API: Legacy Xposed API 82 + LSPosed API 102, com.mc114.fix). Compatibility-only patch with no proprietary game files or DRM/license modifications. Not an official Minecraft product; not approved by or associated with Mojang or Microsoft. Please sign the APK with your own key before installing."
           fi

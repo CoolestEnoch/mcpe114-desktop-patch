@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Build the dual-ABI edition around Throwback32 0.1.8. Run merge.py first."""
 import argparse
 import hashlib

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Standalone zero-NDK builder for the dual-API (Legacy Xposed 82 + LSPosed 102) APK.
 
 Outputs: xposed/build/MCPE-1.1.4.51-Desktop-Xposed-unsigned.apk

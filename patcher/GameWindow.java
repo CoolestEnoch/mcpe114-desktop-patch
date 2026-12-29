@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 package local.mcpe;
 
 import android.app.Activity;
