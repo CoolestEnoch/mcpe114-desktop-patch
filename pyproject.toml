@@ -1,0 +1,11 @@
+[project]
+name = "mcpe114-desktop-patch"
+version = "1.0.0"
+description = "MCPE 1.1.4.51 + Toolbox 4.3 desktop input, IME, and Throwback32 patcher"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.uv]
+package = false

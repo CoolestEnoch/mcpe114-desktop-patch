@@ -1,0 +1,33 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.mcpe114.tb32box">
+    <uses-feature android:glEsVersion="0x20000" android:required="true"/>
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <application android:resizeableActivity="true" android:name="dev.armbat.ArmbatApp" android:allowBackup="false" android:label="Minecraft PE + Toolbox (TB32)" android:icon="@mipmap/game_icon" android:extractNativeLibs="true" android:multiArch="true" android:use32bitAbi="true" android:requestLegacyExternalStorage="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <meta-data android:name="android.max_aspect" android:value="3.0"/>
+        <activity android:name="local.mcpe.Embedded" android:exported="true" android:screenOrientation="sensorLandscape" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:name="com.mojang.minecraftpe.MainActivity" android:theme="@style/MCFullscreen" android:exported="false" android:launchMode="singleTask" android:resizeableActivity="true" android:maxAspectRatio="3.0" android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale" android:screenOrientation="sensorLandscape">
+            <meta-data android:name="android.app.lib_name" android:value="minecraftpe"/>
+        </activity>
+        <activity android:name="io.mrarm.xbl.XboxLoginActivity" android:exported="false"/>
+        <activity android:name="dev.armbat.MainActivity" android:resizeableActivity="true" android:maxAspectRatio="3.0" android:screenOrientation="sensorLandscape" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density|colorMode" android:exported="false" android:launchMode="singleTask" android:theme="@style/Theme.Armbat"/>
+        <service android:exported="false" android:foregroundServiceType="specialUse" android:name="dev.armbat.GuestService">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="ARMv7 game runtime"/>
+        </service>
+        <provider android:authorities="local.mcpe114.tb32box.providers" android:exported="false" android:name="dev.armbat.GuestProviderBroker"/>
+        <provider android:authorities="local.mcpe114.tb32box.guest" android:exported="false" android:grantUriPermissions="true" android:name="dev.armbat.GuestUriProxy"/>
+        <uses-library android:name="org.apache.http.legacy" android:required="false"/>
+        <uses-library android:name="android.test.base" android:required="false"/>
+    </application>
+</manifest>

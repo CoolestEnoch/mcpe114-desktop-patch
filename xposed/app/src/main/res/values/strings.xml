@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MCPE 1.1.4 Desktop &amp; IME Fix</string>
+    <string name="module_description">Dual-API (Legacy Xposed API 82 + LSPosed API 102) module with self-contained ARMv7 native hook for MCPE 1.1.4.51 (and Toolbox 4.3): pointer capture, keyboard/mouse fixes, Toolbox B hotkey, hybrid CJK caret, sign/chat Enter, and Android 5-16 haptics.</string>
+</resources>

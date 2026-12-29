@@ -1,0 +1,16 @@
+*.apk
+*.p12
+*.jks
+*.keystore
+.signing/
+.venv/
+build/
+__pycache__/
+*.pyc
+xposed/.gradle/
+xposed/build/
+xposed/app/build/
+xposed/app/.cxx/
+xposed/local.properties
+.idea/
+*.iml
